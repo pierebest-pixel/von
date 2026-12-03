@@ -1,6 +1,20 @@
 {
   "games": [
     {
+      "id": "campus-esce",
+      "name": "Campus ESCE",
+      "category": "Études",
+      "version": "1.0",
+      "addedAt": "2026-12-03",
+      "size": 5563,
+      "description": "Ouvre ton espace privé Campus ESCE sur iPhone pour retrouver les cours, les révisions et le planning Pronote. Connexion Internet et compte ChatGPT requis.",
+      "icon": "icon.png",
+      "files": [
+        "index.html",
+        "icon.png"
+      ]
+    },
+    {
       "id": "comete",
       "name": "Comète",
       "category": "Arcade",
