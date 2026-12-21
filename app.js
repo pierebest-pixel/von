@@ -96,17 +96,44 @@ function actionHTML(g) {
 }
 
 // ---------------------------------------------------------------- catalogue
+// Un jeu peut être réservé : son entrée porte « verrou », l'empreinte d'un code d'accès. Il n'apparaît que sur les
+// appareils où ce code a été saisi dans les Réglages. Le catalogue ne contient jamais le code lui-même.
+function empreinte(texte) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (const c of texte) { const k = c.codePointAt(0); h1 = Math.imul(h1 ^ k, 2654435761); h2 = Math.imul(h2 ^ k, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const normalizeCode = (t) => String(t || "").trim().toUpperCase().replace(/\s+/g, "");
+let allGames = [];
+function applyAccess() {
+  const cles = store.get("codes", []);
+  state.catalog = allGames.filter((g) => !g.verrou || cles.includes(g.verrou));
+}
 async function loadCatalog() {
   try {
     const res = await fetch("games/catalog.json", { cache: "no-store" });
     const data = await res.json();
-    state.catalog = Array.isArray(data.games) ? data.games : [];
-    store.set("catalog", state.catalog);
+    allGames = Array.isArray(data.games) ? data.games : [];
+    store.set("catalog", allGames);
   } catch {
     // Hors connexion : dernière liste connue
-    state.catalog = store.get("catalog", []);
+    allGames = store.get("catalog", []);
   }
+  applyAccess();
   state.catalogLoaded = true;
+}
+async function enterCode(input) {
+  const cle = empreinte(normalizeCode(input.value));
+  input.value = "";
+  const ouverts = allGames.filter((g) => g.verrou === cle);
+  if (!ouverts.length) return ok("Code inconnu", "Ce code n'ouvre aucun jeu.");
+  const cles = store.get("codes", []);
+  if (!cles.includes(cle)) store.set("codes", cles.concat(cle));
+  applyAccess();
+  render();
+  return ok("Jeu débloqué", `« ${ouverts.map((g) => g.name).join(" », « ")} » est maintenant dans le Catalogue.`);
 }
 
 // ---------------------------------------------------------------- installation
@@ -461,6 +488,12 @@ function settingsView() {
     <div class="group-title">Jeux</div>
     <div class="group"><button class="cell" data-act="sound"><span class="ic">${SVG.sound}</span><span class="lbl">Son</span>
       <span class="toggle ${soundOn() ? "on" : ""}"></span></button></div>
+    <div class="group-title">Accès</div>
+    <div class="group">
+      <label class="cell"><span class="lbl">Code d'accès</span>
+        <input id="access-code" class="cell-input" type="text" placeholder="Saisir un code" maxlength="24"
+          autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label>
+    </div>
     <div class="group-title">Stockage</div>
     <div class="group">
       <div class="cell"><span class="lbl">Espace utilisé</span><span class="val">${formatSize(total)}</span></div>
@@ -581,13 +614,14 @@ view.addEventListener("submit", (e) => {
 
 // Le pseudo est enregistré quand on quitte le champ (ou touche « OK »)
 view.addEventListener("change", (e) => {
+  if (e.target.id === "access-code") { if (e.target.value.trim()) enterCode(e.target); return; }
   if (e.target.id !== "my-name") return;
   const name = e.target.value.trim();
   if (!name) { e.target.value = F.localName; return; }
   F.setName(name).catch(() => netError());
 });
 view.addEventListener("keydown", (e) => {
-  if (e.target.id === "my-name" && e.key === "Enter") e.target.blur();
+  if ((e.target.id === "my-name" || e.target.id === "access-code") && e.key === "Enter") e.target.blur();
 });
 
 view.addEventListener("input", (e) => {
