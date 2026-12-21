@@ -40,12 +40,61 @@
     border: 1px solid #aab4cf; }
   .rond.tenu { background: #e9edf6; color: #0b1226; }
   #tirer { right: 20px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border-color: #7fe6ff; box-shadow: 0 0 18px #4fdcff66; }
-  #sprint { right: 112px; bottom: calc(40px + env(safe-area-inset-bottom)); width: 66px; height: 66px; }
+  #sprint { left: 20px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 78px; height: 78px; }
   .pv { position: absolute; width: 64px; height: 7px; margin: -4px 0 0 -32px; border-radius: 4px; background: #0b1226cc; border: 1px solid #aab4cf; overflow: hidden; pointer-events: none; }
   .pv i { display: block; height: 100%; background: linear-gradient(90deg, #7fe6ff, #e9fbff); }
   .degat { position: absolute; margin: -14px 0 0 -18px; font: bold 22px Georgia, serif; color: #e9fbff; text-shadow: 0 0 8px #4fdcff, 0 1px 2px #000;
     pointer-events: none; animation: envol .8s ease-out forwards; }
   @keyframes envol { to { transform: translateY(-46px); opacity: 0; } }
+  /* devinettes : les réponses, et la phrase à reconstituer */
+  #choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  #choix button { border-radius: 12px; padding: 11px 8px; font-size: 16px; }
+  #dite { min-height: 4.6em; margin: 6px 0 18px; padding: 14px; border-radius: 12px; border: 1px dashed #aab4cf; background: #111a36; font-size: 20px; font-style: italic; }
+  #dite.faux { border-color: #ff6262; animation: non .35s; }
+  @keyframes non { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  #morceaux { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-bottom: 22px; }
+  #morceaux button { border-radius: 12px; padding: 11px 14px; }
+  #morceaux button:disabled { opacity: .22; }
+  /* la scène du tableau : il blanchit et ses yeux rougissent, noir et silence, puis trois visages de plus en plus près */
+  #cine { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #000; }
+  #cine.regarde { background: radial-gradient(ellipse at 50% 42%, transparent 30%, rgba(10, 0, 2, .0) 60%); animation: etau 5s ease-in forwards; }
+  @keyframes etau { from { box-shadow: inset 0 0 0 0 #000; } to { box-shadow: inset 0 0 120px 60px #060001; } }
+  #cine .cadre { position: absolute; left: 50%; top: 46%; height: 82%; aspect-ratio: 247 / 372; transform: translate(-50%, -50%); transform-origin: 50% 15%; }
+  #cine .cadre img { width: 100%; height: 100%; display: block; }
+  #cine .oeil { position: absolute; width: 3.4%; aspect-ratio: 1; margin: -1.7% 0 0 -1.7%; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, #fff 0 12%, #ff2a1a 34%, #b30000 70%); }
+  #cine .vue, #cine .eclair { position: absolute; inset: 0; display: none; }
+  #cine .vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  @keyframes blanchir { 0% { background: #fff; } 12% { background: #fff; } 100% { background: #0c0002; } }
+  @keyframes vaciller { 0%, 61%, 63%, 78%, 80%, 88%, 90%, 94%, 96% { opacity: 1; } 62%, 79%, 89%, 95% { opacity: .12; } 98%, 100% { opacity: 1; } }
+  @keyframes approcher { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -36%) scale(2.6); } }
+  @keyframes frissonner { 0%, 55% { translate: 0 0; } 60% { translate: 1px -1px; } 70% { translate: -2px 1px; } 80% { translate: 2px 2px; } 88% { translate: -3px -2px; } 94% { translate: 4px 1px; } 100% { translate: -5px 3px; } }
+  @keyframes palir { 0% { filter: brightness(3.2) contrast(.5); } 14% { filter: brightness(2.2) contrast(.7); } 100% { filter: brightness(.42) contrast(1.4) saturate(.45); } }
+  @keyframes rougir { 0% { opacity: 0; box-shadow: 0 0 0 0 #f00; } 20% { opacity: .35; box-shadow: 0 0 6px 1px #f00; }
+    70% { opacity: .85; box-shadow: 0 0 22px 8px #ff1a0a; } 100% { opacity: 1; box-shadow: 0 0 60px 26px #ff1a0a, 0 0 150px 70px #c00; } }
+  #cine.silence .cadre { display: none; }
+  #cine.hurle .cadre { display: none; }
+  #cine.hurle .eclair { display: block; mix-blend-mode: screen; animation: stroboscope .09s steps(1) infinite; }
+  @keyframes stroboscope { 0% { background: #fff; opacity: .85; } 34% { background: #c00; opacity: .5; } 67% { background: #000; opacity: 0; } }
+  #cine.hurle.un .v1, #cine.hurle.deux .v2, #cine.hurle.trois .v3 { display: block; animation: trembler .055s linear infinite; }
+  #cine.hurle.un .v1 img:first-child { animation: bondir .42s cubic-bezier(.05, .9, .1, 1) forwards; }
+  #cine.hurle.deux .v2 img:first-child { animation: mordre .48s cubic-bezier(.05, .9, .1, 1) forwards, negatif .48s steps(1) forwards; }
+  #cine.hurle.trois .v3 img:first-child { animation: avaler .85s cubic-bezier(.2, .6, .3, 1) forwards; }
+  #cine .dechire { mix-blend-mode: lighten; animation: dechirer .11s steps(1) infinite; }
+  @keyframes bondir { 0% { scale: .12; filter: brightness(4); } 12% { scale: 1.2; filter: brightness(1.5); } 100% { scale: 1.36; filter: brightness(1) contrast(1.15); } }
+  @keyframes mordre { 0% { scale: 1.6; } 100% { scale: 1.22; } }
+  @keyframes negatif { 0% { filter: invert(1) hue-rotate(180deg) contrast(1.6); } 16% { filter: contrast(1.3); } 55% { filter: invert(1) contrast(1.4); } 64% { filter: contrast(1.3) saturate(1.5); } }
+  @keyframes avaler { 0% { scale: 1.05; filter: contrast(1.3); } 100% { scale: 2.3; filter: contrast(1.7) brightness(.8) saturate(1.8); } }
+  @keyframes trembler { 0% { translate: -14px 9px; rotate: -.8deg; } 25% { translate: 12px -11px; rotate: .7deg; } 50% { translate: -9px -13px; rotate: -.4deg; } 75% { translate: 15px 8px; rotate: 1deg; } 100% { translate: -6px 14px; rotate: -.6deg; } }
+  /* des bandes de l'image arrachées et décalées, comme un écran qui casse */
+  @keyframes dechirer { 0% { clip-path: inset(8% 0 78% 0); translate: 46px 0; } 25% { clip-path: inset(38% 0 49% 0); translate: -58px 0; }
+    50% { clip-path: inset(61% 0 22% 0); translate: 34px 0; } 75% { clip-path: inset(82% 0 6% 0); translate: -40px 0; } }
+  #cine.noir .cadre, #cine.noir .vue, #cine.noir .eclair { display: none; }
+  /* le combat : l'écran d'arcade, au format du tableau, dans son cadre doré */
+  #combat { position: absolute; inset: 0; z-index: 21; background: #000; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #combat canvas { height: min(84%, 138vw); aspect-ratio: 2 / 3; image-rendering: pixelated; background: #000;
+    border: 9px solid #b98a2e; border-image: linear-gradient(135deg, #f0d58c, #8a6420 28%, #f0d58c 50%, #6b4a12 72%, #e9c877) 1;
+    box-shadow: 0 0 0 2px #2a1b04, 0 0 44px rgba(255, 190, 90, .22); }
   [hidden] { display: none !important; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
@@ -54,11 +103,13 @@
 <canvas id="scene"></canvas>
 <button id="agir" hidden></button>
 <div id="manette">
-  <div id="camera"><div id="pouce"></div></div>
+  <div id="camera" hidden><div id="pouce"></div></div>
   <button id="tirer" class="rond">Tirer</button>
   <button id="sprint" class="rond">Sprint</button>
 </div>
-<div id="dialogue" hidden><span id="replique"></span><small>Touche pour continuer</small></div>
+<div id="dialogue" hidden><span id="replique"></span><div id="choix" hidden></div><small id="suite">Touche pour continuer</small></div>
+<div id="cine" hidden></div>
+<div id="combat" hidden><canvas width="160" height="240"></canvas></div>
 <div id="panneau" hidden>
   <h1 id="titre"></h1>
   <div id="contenu"></div>

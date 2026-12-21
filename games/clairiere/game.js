@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 import { scene, camera, renderer, grottes, obstacles, allumer, animer, cible, LIMITE } from "./decor.js";
+import { salle, SALLE, cinématique, animerCiné } from "./salle.js";
+import { combat } from "./combat.js";
 
 const T = window.TEXTES;
 const $ = (id) => document.getElementById(id);
@@ -178,15 +180,16 @@ let libre = 0;
 function tirer(direction) {
   const départ = arme.localToWorld(new THREE.Vector3(0, 0.022, 0.185)), dir = direction.clone();
   // elle vise un peu pour elle : si une cible est presque dans l'axe, le rayon part vers elle
+  const visables = lieu === "dehors" ? cibles : [];
   let mieux = null, angle = 0.26;
-  for (const c of cibles) {
+  for (const c of visables) {
     if (c.pv <= 0) continue;
     const vers = c.centre.clone().sub(départ), d = vers.length(), a = vers.normalize().angleTo(direction);
     if (d < 45 && a < angle) { angle = a; mieux = vers; }
   }
   if (mieux) dir.copy(mieux);
-  let portée = 45, touchée = null;
-  for (const c of cibles) {
+  let portée = lieu === "dehors" ? 45 : 22, touchée = null;
+  for (const c of visables) {
     if (c.pv <= 0) continue;
     const t = c.centre.clone().sub(départ).dot(dir);
     if (t > 0 && t < portée && départ.clone().addScaledVector(dir, t).distanceTo(c.centre) < c.rayon) { portée = t - c.rayon * 0.5; touchée = c; }
@@ -203,7 +206,7 @@ function tirer(direction) {
   }
 }
 
-// ---------- commandes : un doigt glissé n importe où la déplace, le joystick de gauche tourne la caméra, deux boutons à droite pour sprinter et tirer ----------
+// ---------- commandes : un doigt posé sur l'écran la fait avancer, le glisser tourne la caméra ; sprint à gauche, tirer à droite ----------
 const dir = new THREE.Vector2();          // déplacement voulu : x = vers la droite de l'écran, y = vers le fond
 let force = 0;                            // de 0 à 1 : un petit geste du doigt = elle marche, un grand = elle court
 const vue = new THREE.Vector2();          // joystick de droite : x tourne, y monte ou descend
@@ -214,12 +217,13 @@ const toile = $("scene");
 toile.addEventListener("pointerdown", (e) => {
   if (doigtGauche !== null) return;
   doigtGauche = e.pointerId; origine = { x: e.clientX, y: e.clientY }; toile.setPointerCapture(e.pointerId);
+  dir.set(0, 1); force = 1;                 // le doigt posé : elle court droit devant, là où regarde la caméra
 });
 toile.addEventListener("pointermove", (e) => {
   if (e.pointerId !== doigtGauche) return;
-  dir.set(e.clientX - origine.x, origine.y - e.clientY);
-  const l = dir.length();
-  if (l < 12) { dir.set(0, 0); force = 0; } else { dir.normalize(); force = Math.min(1, (l - 12) / 60); }
+  lacet -= (e.clientX - origine.x) * 0.0065;                                              // glisser tourne la caméra, donc la dirige
+  plongée = Math.min(1.05, Math.max(-0.06, plongée + (e.clientY - origine.y) * 0.004));   // doigt vers le bas : la caméra monte
+  origine = { x: e.clientX, y: e.clientY };
 });
 const lâcher = (e) => { if (e.pointerId !== doigtGauche) return; doigtGauche = null; origine = null; dir.set(0, 0); force = 0; };
 toile.addEventListener("pointerup", lâcher);
@@ -249,23 +253,119 @@ const auClavier = () => {
   dir.set(a("ArrowRight") - a("ArrowLeft"), a("ArrowUp") - a("ArrowDown")).normalize();
   force = dir.lengthSq() ? 1 : 0;
   sprinte = !!a("Shift"); tire = !!a(" ");
-  if (doigtDroit === null) vue.set(a("l") - a("j"), a("i") - a("k"));
+  if (doigtDroit === null) vue.set(a("l") - a("j"), a("k") - a("i"));
 };
 addEventListener("keydown", (e) => { touches.add(e.key); auClavier(); if (e.key === " ") e.preventDefault(); });
 addEventListener("keyup", (e) => { touches.delete(e.key); auClavier(); });
 
 // ---------- dialogue ----------
-let répliques = null;
-function dire(lignes) {
-  répliques = lignes.slice();
+let répliques = null, ensuite = null, question = false;
+function dire(lignes, puis = null) {          // « puis » : ce qui se passe quand il a fini de parler
+  répliques = lignes.slice(); ensuite = puis; question = false;
   $("replique").textContent = répliques.shift();
+  $("choix").hidden = true; $("suite").hidden = false;
+  $("dialogue").hidden = false;
+  $("agir").hidden = true;
+}
+function demander(texte, choix, répondre) {     // il pose une question : elle touche une des réponses
+  répliques = []; ensuite = null; question = true;
+  $("replique").textContent = texte;
+  $("suite").hidden = true;
+  const c = $("choix");
+  c.replaceChildren();
+  choix.forEach((libellé, i) => { const b = balise("button", libellé, c); b.onclick = (e) => { e.stopPropagation(); répondre(i); }; });
+  c.hidden = false;
   $("dialogue").hidden = false;
   $("agir").hidden = true;
 }
 $("dialogue").addEventListener("click", () => {
-  if (répliques.length) $("replique").textContent = répliques.shift();
-  else { répliques = null; $("dialogue").hidden = true; }
+  if (question) return;
+  if (répliques.length) { $("replique").textContent = répliques.shift(); return; }
+  const puis = ensuite;
+  répliques = null; ensuite = null; $("dialogue").hidden = true;
+  if (puis) puis();
 });
+
+// ---------- la salle blanche : les devinettes, puis la phrase à redire au tableau ----------
+let lieu = "dehors";
+const mots = new Set(JSON.parse(localStorage.getItem("clairiere:mots") || "[]"));
+const dehors = { elle: new THREE.Vector3(), lui: new THREE.Vector3() };
+function entrerSalle() {
+  lieu = "salle";
+  dehors.elle.copy(elle.position); dehors.lui.copy(lui.position);
+  salle.add(elle, lui);
+  for (const r of rayons) salle.add(r.g, r.bouche, r.impact);
+  for (const c of cibles) c.barre.hidden = true;
+  elle.position.set(SALLE.entrée[0], 0, SALLE.entrée[1]); elle.rotation.y = Math.PI;
+  lui.position.set(SALLE.lui[0], 0, SALLE.lui[1]); lui.rotation.y = 0;
+  lacet = 0; plongée = 0.16;
+}
+function sortirSalle() {
+  lieu = "dehors";
+  scene.add(elle, lui);
+  for (const r of rayons) scene.add(r.g, r.bouche, r.impact);
+  elle.position.copy(dehors.elle); lui.position.copy(dehors.lui);
+}
+function parlerSalle() {
+  const D = T.salle.devinettes;
+  const poser = () => {
+    const k = D.findIndex((_, i) => !mots.has(i));
+    if (k < 0) return dire(T.salle.après);
+    demander(D[k].question, D[k].choix, (i) => {
+      if (i !== D[k].bon) return dire([T.salle.raté], poser);
+      mots.add(k);
+      localStorage.setItem("clairiere:mots", JSON.stringify([...mots]));
+      dire([T.salle.bravo.replace("{mot}", D[k].mot)], poser);
+    });
+  };
+  if (mots.size >= D.length) dire(T.salle.rappel);
+  else if (mots.size === 0) dire(T.salle.accueil, poser);
+  else poser();
+}
+function lancerCombat(essai) {                  // dans le tableau, puis le panneau qui dit quel cadeau elle a choisi
+  ouvert = true;
+  $("manette").hidden = true; $("agir").hidden = true;
+  combat(Von.sound, essai, (n) => {
+    const c = $("contenu");
+    $("titre").textContent = "Le Père Noël";
+    c.replaceChildren();
+    for (const ligne of T.salle.victoire(n)) balise("p", ligne, c);
+    $("panneau").hidden = false;
+  });
+}
+function direLaPhrase() {                       // devant le tableau : les morceaux en désordre, à toucher dans l'ordre
+  ouvert = true;
+  $("titre").textContent = "Le mot de passe";
+  const c = $("contenu"), bonne = T.salle.phrase;
+  c.replaceChildren();
+  balise("p", T.salle.consigne, c);
+  const dite = balise("div", "", c), tas = balise("div", "", c);
+  dite.id = "dite"; tas.id = "morceaux";
+  let rang = 0;
+  const ordre = bonne.map((m, i) => i).sort(() => Math.random() - 0.5);
+  const boutons = ordre.map((i) => {
+    const b = balise("button", bonne[i], tas);
+    b.onclick = () => {
+      if (i !== rang) {                         // un faux pas : tout s'efface, elle recommence
+        rang = 0; dite.textContent = ""; dite.className = "faux";
+        setTimeout(() => { dite.className = ""; }, 400);
+        boutons.forEach((x) => { x.disabled = false; });
+        return;
+      }
+      b.disabled = true; rang++;
+      dite.textContent = bonne.slice(0, rang).join(" ");
+      if (rang === bonne.length) setTimeout(() => {
+        $("panneau").hidden = true;
+        $("manette").hidden = true; $("agir").hidden = true;
+        cinématique(Von.sound, camera, () => lancerCombat(false));   // le tableau s'ouvre : le combat
+      }, 700);
+    };
+    return b;
+  });
+  $("panneau").hidden = false;
+  $("panneau").scrollTop = 0;
+  $("agir").hidden = true;
+}
 
 // ---------- panneaux des grottes ----------
 function balise(nom, texte, parent) {
@@ -319,6 +419,10 @@ let ouvert = false;
 let dernier = "";
 function entrer(g) {
   dernier = g.def.type;
+  if (g.def.type === "salle") {
+    vues.add(g.i); localStorage.setItem("clairiere:vues", JSON.stringify([...vues])); allumer(vues);
+    return entrerSalle();
+  }
   ouvert = true;
   for (const c of cibles) c.barre.hidden = true;
   vues.add(g.i);
@@ -332,7 +436,7 @@ function entrer(g) {
   $("panneau").scrollTop = 0;
   $("agir").hidden = true;
 }
-$("retour").onclick = () => { animLui.geste("applaudit"); if (dernier === "tickets") animElle.geste("rire"); ouvert = false; images = 0; depuis = performance.now(); $("panneau").hidden = true; };
+$("retour").onclick = () => { if (lieu === "dehors") animLui.geste("applaudit"); if (dernier === "tickets") animElle.geste("rire"); ouvert = false; images = 0; depuis = performance.now(); $("panneau").hidden = true; };
 
 // ---------- boucle ----------
 let cible_ = null;     // ce que le bouton d'action déclenche
@@ -344,6 +448,11 @@ Von.onResume(() => { pause = false; images = 0; depuis = performance.now(); horl
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(horloge.getDelta(), 0.05);
+  if (animerCiné(camera)) {                      // la scène du tableau tient la caméra : les personnages continuent de respirer
+    animElle.vivre(dt, false); animLui.vivre(dt, false);
+    renderer.render(salle, camera);
+    return;
+  }
   if (pause || ouvert) return;
   // Si le téléphone peine, on baisse la finesse de l'image plutôt que la fluidité.
   if (++images === 120) {
@@ -367,9 +476,12 @@ renderer.setAnimationLoop(() => {
     const p = elle.position;
     p.x += mx * vitesse * dt;
     p.z += mz * vitesse * dt;
-    if (p.length() > LIMITE) p.setLength(LIMITE);
-    for (const o of obstacles) {          // on ne traverse ni la glace ni les cibles
-      const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz);
+    if (lieu === "salle") {
+      p.x = Math.max(-SALLE.couloir, Math.min(SALLE.couloir, p.x));     // elle reste sur le tapis, entre les cordons
+      p.z = Math.max(SALLE.zFond, Math.min(SALLE.zPorte, p.z));
+    } else if (p.length() > LIMITE) p.setLength(LIMITE);
+    for (const o of lieu === "salle" ? [{ x: lui.position.x, z: lui.position.z, r: 0.75 }] : obstacles) {          // on ne traverse ni la glace ni les cibles
+      const dx = p.x - o.x || 0.05, dz = p.z - o.z, d = Math.hypot(dx, dz);      // pile en face, on glisse quand même sur le côté
       if (d < o.r) { p.x = o.x + dx / d * o.r; p.z = o.z + dz / d * o.r; }
     }
     animElle.couper();
@@ -413,8 +525,13 @@ renderer.setAnimationLoop(() => {
 
   const recul = 7.9 * Math.cos(plongée);
   camera.position.set(elle.position.x - devant.x * recul, Math.max(0.5, 1.9 + 7.9 * Math.sin(plongée)), elle.position.z - devant.z * recul);
+  if (lieu === "salle") {                        // la caméra reste à l'intérieur des murs
+    camera.position.x = Math.max(-8.6, Math.min(8.6, camera.position.x));
+    camera.position.z = Math.max(-14.5, Math.min(14.5, camera.position.z));
+    camera.position.y = Math.min(8.5, camera.position.y);
+  }
   camera.lookAt(elle.position.x, 2.2, elle.position.z);
-  animer(horloge.elapsedTime, dt, elle.position);
+  if (lieu === "dehors") animer(horloge.elapsedTime, dt, elle.position);
 
   // rayons, gerbes de glace, cibles
   for (const r of rayons) {
@@ -434,7 +551,7 @@ renderer.setAnimationLoop(() => {
     e.pts.material.opacity = Math.max(0, e.vie / 0.9);
     if (e.vie <= 0) { scene.remove(e.pts); e.pts.geometry.dispose(); éclats.splice(i, 1); }
   }
-  for (const c of cibles) {
+  for (const c of lieu === "dehors" ? cibles : []) {
     if (c.pv <= 0 && (c.retour -= dt) <= 0) { c.pv = PV_MAX; c.groupe.visible = true; c.obstacle.r = 1; }
     const blessée = c.pv > 0 && c.pv < PV_MAX;
     c.barre.hidden = !blessée;
@@ -450,15 +567,23 @@ renderer.setAnimationLoop(() => {
   // bouton d'action : la grotte ou le narrateur le plus proche
   cible_ = null;
   let libellé = "";
-  const proche = grottes.find((g) => g.pos.distanceTo(elle.position) < 7.2);
+  const proche = lieu === "dehors" && grottes.find((g) => g.pos.distanceTo(elle.position) < 7.2);
   if (proche) { cible_ = () => entrer(proche); libellé = "Entrer : " + proche.def.nom; }
-  else if (écartLui < 3) { cible_ = () => dire(T.parler); libellé = "Lui parler"; }
+  else if (écartLui < 3) { cible_ = () => (lieu === "salle" ? parlerSalle() : dire(T.parler)); libellé = "Lui parler"; }
+  else if (lieu === "salle" && elle.position.z < SALLE.zTableau) {
+    const prête = mots.size >= T.salle.devinettes.length;
+    cible_ = () => (prête ? direLaPhrase() : dire(T.salle.tableauFermé));
+    libellé = prête ? "Dire le mot de passe" : "Regarder le tableau";
+  } else if (lieu === "salle" && elle.position.z > SALLE.zSortie) { cible_ = sortirSalle; libellé = "Sortir"; }
   $("agir").hidden = !cible_ || !!répliques;
   if (cible_) $("agir").textContent = libellé;
 
-  renderer.render(scene, camera);
+  renderer.render(lieu === "salle" ? salle : scene, camera);
 });
 
+if (départ.get("salle") || départ.get("combat")) entrerSalle();
+if (départ.get("combat")) lancerCombat(true);       // ?combat=1 : droit au combat, pour les réglages (le choix du cadeau n'est pas retenu)
+if (false) entrerSalle();            // ?salle=1 : arriver directement dans la salle blanche, pour les essais
 if (!localStorage.getItem("clairiere:intro")) {
   localStorage.setItem("clairiere:intro", "1");
   dire(T.intro);

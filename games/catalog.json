@@ -187,9 +187,9 @@
       "name": "Sous notre étoile",
       "category": "Surprise",
       "players": "Un joueur",
-      "version": "0.12",
+      "version": "0.18",
       "addedAt": "2026-12-21",
-      "size": 21259885,
+      "size": 22466236,
       "controls": "Pouce gauche pour bouger, joystick droit pour la caméra, boutons Sprint et Tirer",
       "description": "Une nuit sur la banquise, sous notre étoile. Huit arches de glace, huit cadeaux.\nVa où tu veux : rien n'est fermé.",
       "icon": "icon.png",
@@ -199,6 +199,11 @@
         "textes.js",
         "game.js",
         "decor.js",
+        "cri.jpg",
+        "cri3.jpg",
+        "cri2.jpg",
+        "tableau.jpg",
+        "salle.js",
         "elle.glb",
         "lui.glb",
         "arme.glb",
@@ -241,7 +246,9 @@
         "decor/sol_relief.jpg",
         "decor/sol_relief_n.jpg",
         "decor/tent.glb",
-        "icon.png"
+        "icon.png",
+        "combat.js",
+        "pere_pixel.png"
       ],
       "verrou": "1ipy2jq0p3o"
     }

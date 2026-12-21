@@ -15,7 +15,7 @@ window.TEXTES = {
 
   // Les 8 grottes. « type » : piece, musee, tickets, bocal ou video.
   grottes: [
-    { nom: "Premier cadeau", type: "piece", texte: "Cette pièce arrive bientôt." },
+    { nom: "La salle blanche", type: "salle" },
     { nom: "Deuxième cadeau", type: "piece", texte: "Cette pièce arrive bientôt." },
     { nom: "Troisième cadeau", type: "piece", texte: "Cette pièce arrive bientôt." },
     { nom: "Quatrième cadeau", type: "piece", texte: "Cette pièce arrive bientôt." },
@@ -24,6 +24,37 @@ window.TEXTES = {
     { nom: "Le bocal à mots", type: "bocal" },
     { nom: "Deux lumières", type: "video", texte: "La vidéo arrive bientôt." },
   ],
+
+  // La salle blanche : trois devinettes donnent trois mots, qui lui rappellent sa phrase. Elle va ensuite la redire au tableau.
+  salle: {
+    accueil: [
+      "Tu as vu comme c'est blanc, ici ? Il n'y a que lui, au fond. Et moi.",
+      "Il garde quelque chose pour toi. Mais il n'ouvre qu'à un mot de passe.",
+      "Ce mot de passe, tu le connais déjà. Je vais juste t'aider à t'en souvenir : trois devinettes, trois mots.",
+    ],
+    devinettes: [
+      { question: "Je pleus sur toi sans un nuage, je te réchauffe sans être un feu, et quand tu me quittes tu es toute neuve. Qui suis-je ?",
+        choix: ["La pluie", "La douche", "La mer", "Le soleil"], bon: 1, mot: "douche" },
+      { question: "On me marche dessus sans me faire de mal. Je bois ce qui tombe de toi, et pourtant je n'ai jamais soif. Qui suis-je ?",
+        choix: ["La serviette", "L'éponge", "Le tapis", "Le sol"], bon: 2, mot: "tapis" },
+      { question: "J'ai porté cent ans de feuilles, puis on m'a tout pris. Il me reste mes cercles pour compter mes années. Qui suis-je ?",
+        choix: ["L'horloge", "Le livre", "La bague", "La souche"], bon: 3, mot: "souche" },
+    ],
+    bravo: "Oui. Garde ce mot : « {mot} ».",
+    raté: "Non. Écoute encore.",
+    après: [
+      "Douche. Tapis. Souche.",
+      "Ça ne te rappelle rien ? C'est ta phrase. Celle que tu me répètes tout le temps.",
+      "Va la lui dire, au fond. Lui, il n'écoute que ça.",
+    ],
+    rappel: ["Tu as tes trois mots. Va lui dire ta phrase, au fond."],
+    tableauFermé: ["Il te regarde. Il attend quelque chose.", "Viens me voir d'abord : je crois savoir ce qu'il veut entendre."],
+    consigne: "Touche les morceaux dans l'ordre pour redire ta phrase.",
+    // la phrase, en morceaux, dans le bon ordre
+    phrase: ["Ordure", "de neuille", "d'hiver,", "quand t'as fini", "ta douche,", "le tapis,", "pose-le", "sur", "la souche."],
+    // après la victoire : n est le numéro du cadeau qu'elle a choisi
+    victoire: (n) => ["Tu l'as vaincu.", "Tu as choisi le cadeau n° " + n + ".", "Montre-moi cet écran : il est à toi."],
+  },
 
   tickets: [
     "Bon pour un dîner où tu choisis tout, même mon plat.",
