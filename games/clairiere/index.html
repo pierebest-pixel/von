@@ -5,56 +5,108 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Sous notre étoile</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #070b18; overflow: hidden; position: fixed; inset: 0;
-    font-family: Georgia, "Times New Roman", serif; color: #eef1f8;
+  /* ---------- l'interface : verre bleu nuit, filets d'or, une seule famille de formes ---------- */
+  :root { --nuit: #060915; --verre: rgba(12, 18, 40, .8); --or: #d9b25a; --or2: #f3dc9c; --encre: #eef1f8; --doux: #9aa6c6;
+    --trait: rgba(217, 178, 90, .5); --ui: 600 11px/1 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html, body { margin: 0; height: 100%; background: var(--nuit); overflow: hidden; position: fixed; inset: 0;
+    font-family: Georgia, "Times New Roman", serif; color: var(--encre);
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
   #scene { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-  button { font: inherit; color: #0b1226; background: #e9edf6; border: 1px solid #fff; border-radius: 999px;
-    padding: 12px 22px; font-size: 17px; }
-  #chargement { position: absolute; inset: 0; display: grid; place-items: center; background: #070b18; font-size: 18px; }
-  #agir { position: absolute; left: 50%; transform: translateX(-50%); max-width: 70%; bottom: calc(150px + env(safe-area-inset-bottom));   /* au-dessus de la manette */
-    box-shadow: 0 0 24px #9fb4ff88; }
-  #dialogue { position: absolute; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom));
-    background: #0b1226ee; border: 1px solid #aab4cf; border-radius: 14px; padding: 16px 18px; font-size: 18px;
-    line-height: 1.45; min-height: 3.2em; }
-  #dialogue small { display: block; text-align: right; opacity: .6; margin-top: 8px; font-size: 13px; }
-  #panneau { position: absolute; inset: 0; background: #070b18; overflow-y: auto; -webkit-overflow-scrolling: touch;
-    padding: calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box;
-    text-align: center; }
-  #panneau h1 { font-size: 24px; font-weight: normal; margin: 8px 0 18px; }
-  #panneau h1::before { content: "✦ "; color: #aab4cf; } #panneau h1::after { content: " ✦"; color: #aab4cf; }
-  #contenu { max-width: 460px; margin: 0 auto 24px; font-size: 18px; line-height: 1.5; }
-  .ticket { position: relative; height: 110px; margin: 14px 0; border-radius: 12px; border: 1px dashed #aab4cf;
-    background: #111a36; display: grid; place-items: center; padding: 0 14px; }
-  .ticket canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; touch-action: none; }
-  #mot { min-height: 4.5em; display: grid; place-items: center; font-size: 22px; font-style: italic; margin: 18px 0; }
-  details { text-align: left; border: 1px solid #aab4cf55; border-radius: 12px; padding: 12px 14px; margin: 10px 0;
-    background: #111a36; }
-  summary { cursor: pointer; } details p { margin: 10px 0 0; }
-  /* manette : joystick de caméra à gauche, boutons tirer et sprint à droite */
-  #camera { position: absolute; left: 16px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%;
-    background: #0b122677; border: 1px solid #aab4cf99; touch-action: none; display: grid; place-items: center; }
-  #pouce { width: 48px; height: 48px; border-radius: 50%; background: #e9edf6cc; box-shadow: 0 0 16px #9fb4ff88; pointer-events: none; }
-  .rond { position: absolute; border-radius: 50%; padding: 0; touch-action: none; font-size: 14px; background: #0b1226aa; color: #eef1f8;
-    border: 1px solid #aab4cf; }
-  .rond.tenu { background: #e9edf6; color: #0b1226; }
-  #tirer { right: 20px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 78px; height: 78px; border-color: #7fe6ff; box-shadow: 0 0 18px #4fdcff66; }
-  #sprint { left: 20px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 78px; height: 78px; }
-  .pv { position: absolute; width: 64px; height: 7px; margin: -4px 0 0 -32px; border-radius: 4px; background: #0b1226cc; border: 1px solid #aab4cf; overflow: hidden; pointer-events: none; }
+  button { font: inherit; font-size: 17px; color: var(--encre); padding: 13px 22px; border-radius: 14px; border: 1px solid var(--trait);
+    background: linear-gradient(180deg, rgba(46, 60, 112, .92), rgba(15, 22, 48, .94));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -8px 14px rgba(0, 0, 0, .22), 0 8px 20px rgba(0, 0, 0, .42);
+    transition: transform .08s, filter .08s; }
+  button:active { transform: scale(.96); filter: brightness(1.3); }
+  /* l'écran d'attente : le titre, l'étoile, un filet qui se remplit */
+  #chargement { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; text-align: center;
+    background: radial-gradient(120% 80% at 50% 30%, #18224c 0%, #0a1024 48%, var(--nuit) 100%); }
+  #chargement svg { width: 54px; height: 54px; filter: drop-shadow(0 0 14px rgba(243, 220, 156, .7)); animation: scintiller 2.4s ease-in-out infinite; }
+  #chargement b { display: block; margin: 18px 0 6px; font-weight: normal; font-size: 30px; letter-spacing: .03em; }
+  #chargement span { font: var(--ui); letter-spacing: .22em; text-transform: uppercase; color: var(--doux); }
+  #chargement i { display: block; width: 180px; height: 1px; margin: 22px auto 0; background: rgba(217, 178, 90, .22); overflow: hidden; }
+  #chargement i::after { content: ""; display: block; width: 40%; height: 100%; background: var(--or2); animation: filer 1.3s ease-in-out infinite; }
+  @keyframes scintiller { 50% { transform: scale(1.12) rotate(22.5deg); opacity: .8; } }
+  @keyframes filer { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  /* le bouton d'action, au-dessus des commandes */
+  #agir { position: absolute; left: 50%; transform: translateX(-50%); max-width: 78%; bottom: calc(138px + env(safe-area-inset-bottom));
+    border-radius: 999px; padding: 13px 26px 13px 22px; white-space: nowrap; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: linear-gradient(180deg, rgba(40, 52, 100, .86), rgba(12, 18, 40, .9)); animation: appeler 2.2s ease-in-out infinite; }
+  #agir::before { content: "✦"; color: var(--or2); margin-right: 11px; font-size: 14px; vertical-align: 1px; }
+  #agir:active { transform: translateX(-50%) scale(.96); }
+  @keyframes appeler { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 8px 20px rgba(0, 0, 0, .42), 0 0 0 0 rgba(243, 220, 156, .0); }
+    50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 8px 20px rgba(0, 0, 0, .42), 0 0 26px 2px rgba(243, 220, 156, .34); } }
+  /* les répliques */
+  #dialogue { position: absolute; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 5;
+    background: linear-gradient(180deg, rgba(20, 28, 60, .9), rgba(8, 12, 28, .94)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid var(--trait); border-radius: 18px; padding: 22px 20px 14px; font-size: 18px; line-height: 1.5; min-height: 3.2em;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 14px 34px rgba(0, 0, 0, .55); }
+  #dialogue::before { content: "✦"; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 34px; text-align: center; font-size: 13px;
+    color: var(--or2); background: #101737; border: 1px solid var(--trait); border-radius: 999px; line-height: 18px; }
+  #dialogue small { display: block; text-align: right; margin-top: 10px; font: var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--doux); }
+  #dialogue small::after { content: " ▾"; color: var(--or2); display: inline-block; animation: descendre 1s ease-in-out infinite; }
+  @keyframes descendre { 50% { transform: translateY(3px); } }
+  /* les panneaux des grottes */
+  #panneau { position: absolute; inset: 0; z-index: 6; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: center; box-sizing: border-box;
+    background: radial-gradient(120% 70% at 50% 0%, #18224c 0%, #0a1024 46%, var(--nuit) 100%);
+    padding: calc(26px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
+  #panneau h1 { font-size: 27px; font-weight: normal; letter-spacing: .02em; margin: 6px 0 22px; }
+  #panneau h1::before { content: "✦"; display: block; color: var(--or2); font-size: 15px; margin-bottom: 10px; text-shadow: 0 0 12px rgba(243, 220, 156, .8); }
+  #panneau h1::after { content: ""; display: block; width: 210px; height: 1px; margin: 16px auto 0;
+    background: linear-gradient(90deg, transparent, var(--or) 35%, var(--or2) 50%, var(--or) 65%, transparent); }
+  #contenu { max-width: 460px; margin: 0 auto 26px; font-size: 18px; line-height: 1.55; }
+  #retour { background: none; box-shadow: none; border-color: var(--trait); font: var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--or2); padding: 15px 24px; }
+  .note { font: var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--doux); margin: 26px 0 12px; line-height: 1.6; }
+  /* les tickets : un coupon cranté, une pellicule d'or à gratter */
+  .ticket { position: relative; height: 112px; margin: 14px 0; border-radius: 14px; display: grid; place-items: center; padding: 0 26px; font-style: italic;
+    background: radial-gradient(circle at 0 50%, var(--nuit) 10px, transparent 11px), radial-gradient(circle at 100% 50%, var(--nuit) 10px, transparent 11px),
+      linear-gradient(180deg, #1b2658, #0f1736); box-shadow: inset 0 0 0 1px var(--trait), inset 0 0 0 5px rgba(12, 18, 40, .6), inset 0 0 0 6px rgba(217, 178, 90, .22), 0 10px 22px rgba(0, 0, 0, .4); }
+  .ticket canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 14px; touch-action: none;
+    -webkit-mask: radial-gradient(circle at 0 50%, transparent 10px, #000 11px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 10px, #000 11px) right / 51% 100% no-repeat;
+    mask: radial-gradient(circle at 0 50%, transparent 10px, #000 11px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 10px, #000 11px) right / 51% 100% no-repeat; }
+  /* un papier : le mot du jour, ou une lettre dépliée */
+  .papier { position: relative; margin: 16px 6px; padding: 26px 22px; border-radius: 4px; color: #2b2218; font-size: 21px; font-style: italic; line-height: 1.5;
+    background: linear-gradient(175deg, #f7efd9, #e9dab6 70%, #dccb9f); transform: rotate(-.8deg);
+    box-shadow: 0 1px 0 #fff8 inset, 0 16px 30px rgba(0, 0, 0, .5), 0 2px 4px rgba(0, 0, 0, .4); animation: deplier .5s cubic-bezier(.2, .9, .3, 1.2); }
+  .papier small { display: block; margin-top: 14px; font: var(--ui); letter-spacing: .18em; text-transform: uppercase; color: #8a7350; font-style: normal; }
+  @keyframes deplier { from { transform: rotate(-.8deg) scaleY(.1); opacity: 0; } }
+  /* les lettres cachetées */
+  .lettre { display: flex; align-items: center; gap: 14px; text-align: left; margin: 12px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--trait);
+    background: linear-gradient(180deg, rgba(30, 40, 84, .9), rgba(13, 19, 42, .94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 8px 18px rgba(0, 0, 0, .36); }
+  .lettre b { display: block; font-weight: normal; font-size: 17px; line-height: 1.3; }
+  .lettre small { display: block; margin-top: 6px; font: var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--or2); }
+  .sceau { flex: none; width: 74px; height: 74px; margin: -6px 0 -6px -6px; background: url(sceau.png) center / contain no-repeat;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .6)); transition: transform .3s; }
+  .lettre.scellee { opacity: .72; } .lettre.scellee small { color: var(--doux); }
+  .lettre.scellee .sceau { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .6)) saturate(.55) brightness(.7); }
+  .lettre.brisee .sceau { transform: rotate(24deg) scale(.86); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)) brightness(.8); }
+  /* les commandes : sprint à gauche, tirer à droite */
+  #camera { display: none; }
+  .rond { position: absolute; width: 80px; height: 80px; border-radius: 50%; padding: 0; touch-action: none; display: grid; place-items: center; align-content: center; gap: 5px;
+    bottom: calc(30px + env(safe-area-inset-bottom)); border-color: var(--c); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    background: radial-gradient(circle at 50% 28%, rgba(60, 76, 130, .7), rgba(10, 15, 34, .82) 70%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 5px rgba(8, 12, 28, .5), 0 0 0 6px color-mix(in srgb, var(--c) 40%, transparent), 0 12px 26px rgba(0, 0, 0, .5); }
+  .rond svg { width: 26px; height: 26px; fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .rond span { font: var(--ui); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--c); }
+  .rond.tenu { background: radial-gradient(circle at 50% 40%, var(--c), color-mix(in srgb, var(--c) 45%, #0a0f22) 75%); transform: scale(.95); }
+  .rond.tenu svg { stroke: #0a0f22; } .rond.tenu span { color: #0a0f22; }
+  #tirer { right: 22px; --c: #8fe9ff; }
+  #sprint { left: 22px; --c: #f3dc9c; }
+  .pv { position: absolute; width: 66px; height: 6px; margin: -4px 0 0 -33px; border-radius: 4px; background: rgba(8, 12, 28, .85); border: 1px solid var(--trait); overflow: hidden; pointer-events: none; }
   .pv i { display: block; height: 100%; background: linear-gradient(90deg, #7fe6ff, #e9fbff); }
   .degat { position: absolute; margin: -14px 0 0 -18px; font: bold 22px Georgia, serif; color: #e9fbff; text-shadow: 0 0 8px #4fdcff, 0 1px 2px #000;
     pointer-events: none; animation: envol .8s ease-out forwards; }
   @keyframes envol { to { transform: translateY(-46px); opacity: 0; } }
   /* devinettes : les réponses, et la phrase à reconstituer */
-  #choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-  #choix button { border-radius: 12px; padding: 11px 8px; font-size: 16px; }
-  #dite { min-height: 4.6em; margin: 6px 0 18px; padding: 14px; border-radius: 12px; border: 1px dashed #aab4cf; background: #111a36; font-size: 20px; font-style: italic; }
-  #dite.faux { border-color: #ff6262; animation: non .35s; }
+  #choix { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
+  #choix button { padding: 12px 8px; font-size: 16px; }
+  #dite { min-height: 4.6em; margin: 6px 0 18px; padding: 16px; border-radius: 14px; font-size: 20px; font-style: italic; line-height: 1.45;
+    background: rgba(8, 12, 28, .6); box-shadow: inset 0 0 0 1px var(--trait), inset 0 6px 16px rgba(0, 0, 0, .4); }
+  #dite.faux { box-shadow: inset 0 0 0 1px #ff6262, inset 0 6px 16px rgba(0, 0, 0, .4); animation: non .35s; }
   @keyframes non { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
   #morceaux { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-bottom: 22px; }
-  #morceaux button { border-radius: 12px; padding: 11px 14px; }
-  #morceaux button:disabled { opacity: .22; }
+  #morceaux button { padding: 11px 15px; border-radius: 12px; }
+  #morceaux button:disabled { opacity: .2; }
   /* la scène du tableau : il blanchit et ses yeux rougissent, noir et silence, puis trois visages de plus en plus près */
   #cine { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #000; }
   #cine.regarde { background: radial-gradient(ellipse at 50% 42%, transparent 30%, rgba(10, 0, 2, .0) 60%); animation: etau 5s ease-in forwards; }
@@ -104,8 +156,8 @@
 <button id="agir" hidden></button>
 <div id="manette">
   <div id="camera" hidden><div id="pouce"></div></div>
-  <button id="tirer" class="rond">Tirer</button>
-  <button id="sprint" class="rond">Sprint</button>
+  <button id="tirer" class="rond"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/><circle cx="12" cy="12" r="1.2"/></svg><span>Tirer</span></button>
+  <button id="sprint" class="rond"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span>Sprint</span></button>
 </div>
 <div id="dialogue" hidden><span id="replique"></span><div id="choix" hidden></div><small id="suite">Touche pour continuer</small></div>
 <div id="cine" hidden></div>
@@ -115,7 +167,7 @@
   <div id="contenu"></div>
   <button id="retour">Retour à la clairière</button>
 </div>
-<div id="chargement">La nuit tombe sur la clairière…</div>
+<div id="chargement"><div><svg viewBox="0 0 24 24"><path fill="#f3dc9c" d="M12 0l2.2 7 6.3-3.5L17 9.8l7 2.2-7 2.2 3.5 6.3-6.3-3.5L12 24l-2.2-7-6.3 3.5L7 14.2 0 12l7-2.2L3.5 3.5 9.8 7z"/></svg><b>Sous notre étoile</b><span>La nuit tombe sur la clairière</span><i></i></div></div>
 <script src="../von-sdk.js"></script>
 <script src="textes.js"></script>
 <script type="module" src="game.js"></script>

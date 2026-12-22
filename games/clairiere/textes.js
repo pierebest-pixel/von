@@ -21,7 +21,7 @@ window.TEXTES = {
     { nom: "Quatrième cadeau", type: "piece", texte: "Cette pièce arrive bientôt." },
     { nom: "Le musée de nous deux", type: "musee", texte: "Nos photos arrivent bientôt." },
     { nom: "Les tickets à gratter", type: "tickets" },
-    { nom: "Le bocal à mots", type: "bocal" },
+    { nom: "La boîte à mots", type: "bocal" },
     { nom: "Deux lumières", type: "video", texte: "La vidéo arrive bientôt." },
   ],
 
@@ -65,25 +65,74 @@ window.TEXTES = {
     "Bon pour une soirée film de ton choix. Je ne critique pas.",
   ],
 
+  // Un mot par semaine en 2027 : 53 mots, dans l'ordre. Chaque semaine commence le lundi (la première, le vendredi 1er janvier).
   mots: [
-    "Je t'aime, tout simplement.",
-    "Ton rire est mon bruit préféré.",
-    "Avec toi, même les jours ordinaires me plaisent.",
-    "Merci d'être restée les jours où j'étais difficile.",
-    "Tu es la première personne à qui j'ai envie de tout raconter.",
-    "J'aime la façon dont tu me regardes quand tu crois que je ne te vois pas.",
-    "Chez moi, c'est là où tu es.",
-    "Tu me rends meilleur sans jamais me le demander.",
-    "Je referais tout pareil, juste pour te retrouver.",
-    "Tu es belle le matin. Surtout le matin.",
-    "Je suis fier de toi, plus que tu ne le crois.",
-    "Encore mille ans comme ça, s'il te plaît.",
+    "Bonne année mon cœur. Trois cent soixante-cinq matins, et un mot de moi pour chacun ❤️.",   // à partir du 1 janvier
+    "Tu n'as rien à prouver aujourd'hui. Be you, parce que tu es la meilleure, je t'aime.",   // à partir du 4 janvier
+    "Ton rire est mon son préféré 😘😘.",   // à partir du 11 janvier
+    "Ce que tu redoutes ce matin sera derrière toi ce soir, sinon envoie-moi un message, je suis là ❤️.",   // à partir du 18 janvier
+    "Un mois de mots. Il en reste onze, et je n'ai pas fini de te dire du bien de toi.",   // à partir du 25 janvier
+    "Avec toi, même les jours ordinaires me plaisent.",   // à partir du 1 février
+    "Bonne Saint-Valentin. Une lettre t'attend pour aujourd'hui, à côté de cette boîte. Ouvre, j'ai pris du temps à l'écrire.",   // à partir du 8 février
+    "Tu as le droit d'être fière de toi sans attendre que je te le dise. Mais là je te le dis : je suis fier de toi.",   // à partir du 15 février
+    "Quelqu'un pense à toi en ce moment précis. C'est moi ! Tu pensais à qui ? 😠😠",   // à partir du 22 février
+    "Tu fais mieux que tu ne le penses, à chaque fois (tes sites sont trop beaux par exemple, et ton portfolio !!).",   // à partir du 1 mars
+    "Coucou",   // à partir du 8 mars
+    "J'aime comment tu me regardes quand tu crois que je ne te vois pas 😘.",   // à partir du 15 mars
+    "Merci de me rendre heureux",   // à partir du 22 mars
+    "I love you",   // à partir du 29 mars
+    "T'es la première personne à qui j'ai envie de tout raconter, et à qui je raconte tout sur tout en fait mdr.",   // à partir du 5 avril
+    "Le courage, ce n'est pas de ne pas avoir peur. C'est d'y aller quand même, et tu le fais tout le temps (celle-là c'est Claude j'avoue, donc j'ajoute ma patte : neuille d'hiver va).",   // à partir du 12 avril
+    "Tu es la plus belle my love.",   // à partir du 19 avril
+    "Neuille",   // à partir du 26 avril
+    "NEUILLE (en majuscule)",   // à partir du 3 mai
+    "Je t'aime plus que Claude",   // à partir du 10 mai
+    "Fais-toi confiance : t'as souvent raison avec moi, sauf quand on se dispute.",   // à partir du 17 mai
+    "Je suis fier de toi.",   // à partir du 24 mai
+    "Merci d'être aussi attentionnée, bonne journée !!",   // à partir du 31 mai
+    "Tu me rends meilleur, alors passe une bonne journée en sachant à quel point t'es la goat.",   // à partir du 7 juin
+    "Respire. Tu as le temps (Claude v2, je crois qu'il te taille là).",   // à partir du 14 juin
+    "Je referais tout pareil, même le mail.",   // à partir du 21 juin
+    "Ordure (je rigole, bonne journée, je t'aime)",   // à partir du 28 juin
+    "Ton sourire me règle une journée entière.",   // à partir du 5 juillet
+    "Demande ce que tu veux aujourd'hui. Tu le mérites, et le pire que je puisse te répondre, c'est non.",   // à partir du 12 juillet
+    "Tu es ma personne préférée.",   // à partir du 19 juillet
+    "Tu es plus forte que ce que cette journée te réserve.",   // à partir du 26 juillet
+    "Nouveau mois. Baka.",   // à partir du 2 août
+    "Bakayaro",   // à partir du 9 août
+    "Regarde Cyberpunk",   // à partir du 16 août
+    "Je pense à toi plus souvent que tu ne l'imagines (tout le temps mdr).",   // à partir du 23 août
+    "Tu as le droit de dire non aujourd'hui. Et de pas t'excuser (sauf si tu me le dis à moi, t'as pas le droit).",   // à partir du 30 août
+    "uoy evol i",   // à partir du 6 septembre
+    "Ce que tu fais compte, même quand personne ne le remarque. (Claude v3 ma puce, eh oui, j'ai pas non plus 365 idées 😩)",   // à partir du 13 septembre
+    "J'aime ta voix.",   // à partir du 20 septembre
+    "Si la journée est longue, pense que je t'attends au bout.",   // à partir du 27 septembre
+    "T'es trop intelligente.",   // à partir du 4 octobre
+    "You are the one, for me, for me, for me, formidableuhhhh",   // à partir du 11 octobre
+    "Tu me donnes envie d'être quelqu'un de mieux.",   // à partir du 18 octobre
+    "Un petit pas compte autant qu'un grand, tant qu'il va dans la bonne direction (la mienne).",   // à partir du 25 octobre
+    "Avance à ton rythme. Personne ne chronomètre (sauf moi bahahaha).",   // à partir du 1 novembre
+    "J'ai plus de sous à cause de toi 😢😢",   // à partir du 8 novembre
+    "Tu as un goût très sûr. La preuve, tu m'as choisi.",   // à partir du 15 novembre
+    "Les jours où tu doutes, emprunte ma confiance en toi. J'en ai trop.",   // à partir du 22 novembre
+    "Décembre. Le mois des lumières : tu en fais partie.",   // à partir du 29 novembre
+    "Je te choisirais dans toutes les vies, et dans celle-ci je l'ai fait.",   // à partir du 6 décembre
+    "Je repense à l'an dernier, à ce jeu, à toi devant le tableau. Peureuse de bakayaro.",   // à partir du 13 décembre
+    "Joyeux Noël. Il y a un an, je t'offrais cette boîte. Tu l'as ouverte chaque semaine : merci ❤️",   // à partir du 20 décembre
+    "Hâte de la nouvelle année ensemble. J'ai adoré t'aimer cette année, merci ❤️",   // à partir du 27 décembre
   ],
 
   // Elle peut les ouvrir quand elle veut : le titre n'est qu'une invitation.
+  boîte: {
+    avant: "La boîte est encore fermée. Elle s'ouvrira le 1er janvier 2027 : un mot par semaine, toute l'année.",
+    invite: "Un mot t'attend cette semaine. Un seul.",
+    demain: "Reviens lundi : il y en aura un autre.",
+    après: "L'année est passée. Tes mots sont tous là, en dessous.",
+  },
+  // Les lettres. « ouvre » : la date à partir de laquelle elle peut la lire (année-mois-jour). Sans date : quand elle veut.
   enveloppes: [
-    { titre: "À ouvrir le jour de ton anniversaire", texte: "Joyeux anniversaire, mon amour. (à écrire)" },
-    { titre: "À ouvrir à la Saint-Valentin", texte: "(à écrire)" },
-    { titre: "À ouvrir un jour où ça ne va pas", texte: "Respire. Je suis là, et ça va passer. (à écrire)" },
+    { titre: "Pour ton anniversaire", ouvre: "2027-04-19", texte: "Joyeux anniversaire, mon amour. (à écrire)" },
+    { titre: "Pour la Saint-Valentin", ouvre: "2027-02-14", texte: "(à écrire)" },
+    { titre: "Pour un jour où ça ne va pas", texte: "Respire. Je suis là, et ça va passer. (à écrire)" },
   ],
 };

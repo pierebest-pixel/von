@@ -368,6 +368,11 @@ function direLaPhrase() {                       // devant le tableau : les morce
 }
 
 // ---------- panneaux des grottes ----------
+// La date du jour. ?date=2027-02-14 la remplace, pour essayer les lettres et la boîte sans attendre.
+const aujourdhui = () => (départ.get("date") ? new Date(départ.get("date") + "T12:00") : new Date());
+// Le 1er janvier 2027 est un vendredi : la semaine 0 va du 1er au 3, puis chaque lundi en ouvre une nouvelle (52 = du 27 au 31 décembre).
+const semaineDe = (d) => Math.floor((Math.round((new Date(2027, d.getMonth(), d.getDate()) - new Date(2027, 0, 1)) / 864e5) + 4) / 7);
+const enClair = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 function balise(nom, texte, parent) {
   const e = document.createElement(nom);
   if (texte) e.textContent = texte;
@@ -380,9 +385,13 @@ function ticket(texte, parent) {
   const c = balise("canvas", "", t);
   c.width = 400; c.height = 110;
   const x = c.getContext("2d");
-  x.fillStyle = "#aab4cf"; x.fillRect(0, 0, 400, 110);
-  x.fillStyle = "#0b1226"; x.font = "22px Georgia"; x.textAlign = "center";
-  x.fillText("✦  Gratte ici  ✦", 200, 62);
+  const or = x.createLinearGradient(0, 0, 400, 110);          // la pellicule : une feuille d'or brossé
+  for (const [k, c_] of [[0, "#8a6420"], [0.25, "#f3dc9c"], [0.45, "#b98a2e"], [0.7, "#f7e7b4"], [1, "#8a6420"]]) or.addColorStop(k, c_);
+  x.fillStyle = or; x.fillRect(0, 0, 400, 110);
+  x.strokeStyle = "rgba(255,255,255,.1)"; for (let k = -110; k < 400; k += 7) { x.beginPath(); x.moveTo(k, 110); x.lineTo(k + 110, 0); x.stroke(); }
+  x.strokeStyle = "rgba(60,40,6,.5)"; x.strokeRect(9.5, 9.5, 381, 91);
+  x.fillStyle = "#3a2806"; x.font = "600 15px sans-serif"; x.textAlign = "center"; x.letterSpacing = "5px";
+  x.fillText("✦  GRATTE ICI  ✦", 200, 61);
   x.globalCompositeOperation = "destination-out";
   const gratter = (e) => {
     if (!e.buttons && e.pointerType === "mouse") return;
@@ -396,23 +405,44 @@ function ticket(texte, parent) {
 }
 const contenus = {
   tickets(c) { T.tickets.forEach((t) => ticket(t, c)); },
+  // La boîte à mots : un mot par semaine, et un seul, du 1er janvier au 31 décembre 2027. Les lettres s'ouvrent à leur date.
   bocal(c) {
-    const mot = balise("div", "Un mot t'attend dans le bocal.", c);
-    mot.id = "mot";
-    const b = balise("button", "Tirer un mot", c);
-    let dernier = -1;
-    b.onclick = () => {
-      let n;
-      do n = Math.floor(Math.random() * T.mots.length); while (n === dernier && T.mots.length > 1);
-      dernier = n;
-      mot.textContent = T.mots[n];
-    };
-    balise("p", "Et pour plus tard…", c);
-    for (const env of T.enveloppes) {
-      const d = balise("details", "", c);
-      balise("summary", "✉ " + env.titre, d);
-      balise("p", env.texte, d);
+    const jour = aujourdhui(), tirés = JSON.parse(localStorage.getItem("clairiere:semaines") || "{}");
+    const rang = semaineDe(jour);                  // 0 du 1er au 3 janvier, puis une de plus chaque lundi, jusqu'à 52
+    const depuis = (n) => "semaine du " + new Date(2027, 0, Math.max(1, 1 + n * 7 - 4)).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+    const montrer = (n, parent) => { const p = balise("div", T.mots[n % T.mots.length], parent); p.className = "papier"; balise("small", "Mot n° " + (n + 1) + " sur 53 · " + depuis(n), p); };
+    const zone = balise("div", "", c);
+    if (jour.getFullYear() < 2027) balise("p", T.boîte.avant, zone);
+    else if (jour.getFullYear() > 2027) balise("p", T.boîte.après, zone);
+    else if (rang in tirés) { montrer(rang, zone); if (rang < 52) balise("p", T.boîte.demain, zone).className = "note"; }
+    else {
+      balise("p", T.boîte.invite, zone);
+      balise("button", "Tirer le mot de la semaine", zone).onclick = () => {
+        tirés[rang] = 1; localStorage.setItem("clairiere:semaines", JSON.stringify(tirés));
+        zone.replaceChildren(); montrer(rang, zone); if (rang < 52) balise("p", T.boîte.demain, zone).className = "note";
+      };
     }
+    const anciens = Object.keys(tirés).map(Number).filter((n) => n !== rang || jour.getFullYear() !== 2027).sort((x, y) => y - x);
+    if (anciens.length) {                           // les mots déjà tirés restent à elle
+      balise("p", "Tes mots", c).className = "note";
+      for (const n of anciens) montrer(n, c);
+    }
+    balise("p", "Les lettres", c).className = "note";
+    const lues = new Set(JSON.parse(localStorage.getItem("clairiere:lettres") || "[]"));
+    T.enveloppes.forEach((env, n) => {
+      const date = env.ouvre && new Date(env.ouvre + "T00:00"), scellée = date && jour < date;
+      const l = balise("div", "", c), sceau = balise("div", "", l), texte = balise("div", "", l);
+      l.className = "lettre" + (scellée ? " scellee" : lues.has(n) ? " brisee" : ""); sceau.className = "sceau";
+      balise("b", env.titre, texte);
+      balise("small", scellée ? "Scellée jusqu'au " + enClair(date) : "Touche pour l'ouvrir", texte);
+      if (scellée) return;
+      let feuille = null;
+      l.onclick = () => {
+        if (feuille) { feuille.remove(); feuille = null; return; }
+        feuille = balise("div", env.texte, null); feuille.className = "papier"; l.after(feuille);
+        l.classList.add("brisee"); lues.add(n); localStorage.setItem("clairiere:lettres", JSON.stringify([...lues]));
+      };
+    });
   },
 };
 let ouvert = false;
