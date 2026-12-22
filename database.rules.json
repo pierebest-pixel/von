@@ -42,6 +42,15 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
       }
+    },
+    "etoile": {
+      "abonnes": {
+        ".read": true,
+        "$id": {
+          ".write": "!data.exists()",
+          ".validate": "newData.hasChildren(['endpoint', 'p256dh', 'auth']) && newData.child('endpoint').isString() && newData.child('endpoint').val().beginsWith('https://') && newData.child('endpoint').val().length < 600 && newData.child('p256dh').isString() && newData.child('p256dh').val().length < 200 && newData.child('auth').isString() && newData.child('auth').val().length < 100"
+        }
+      }
     }
   }
 }
