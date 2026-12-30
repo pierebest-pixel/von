@@ -252,6 +252,19 @@
         "sceau.png"
       ],
       "verrou": "1ipy2jq0p3o"
+    },
+    {
+      "id": "abonnements",
+      "name": "Abonnements",
+      "category": "Outils",
+      "version": "1.0",
+      "addedAt": "2026-12-30",
+      "size": 478973,
+      "controls": "Toucher un abonnement pour le modifier",
+      "description": "Tous tes abonnements au même endroit : ton total par mois, ce qui part dans les 30 prochains jours et un calendrier des renouvellements.\nAjoute les rappels à ton agenda pour être prévenu 3 jours avant chaque renouvellement.",
+      "icon": "icon.png",
+      "screenshots": ["shot1.png", "shot2.png", "shot3.png"],
+      "files": ["index.html", "icon.png", "shot1.png", "shot2.png", "shot3.png"]
     }
   ]
 }

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abonnements</title>
+<script src="../von-sdk.js"></script>
+<style>
+  :root {
+    --bg: #0e0e11; --surface: #18181c; --surface-2: #232329; --sep: #2a2a31;
+    --text: #f4f4f6; --muted: #9a9aa3; --accent: #8b5cf6; --accent-text: #b39afc; --warn: #ffb340; --danger: #ff6961;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+    --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
+    --spring: cubic-bezier(.2, .9, .3, 1);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); color: var(--text); font: 17px/1.3 var(--font); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  body { min-height: 100vh; background: radial-gradient(120% 420px at 50% -80px, rgba(139, 92, 246, .26), transparent) no-repeat; }
+  button, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; cursor: pointer; }
+  button:active { opacity: .7; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  main { max-width: 480px; margin: 0 auto; padding: calc(var(--top) + 14px) 16px calc(var(--bottom) + 104px); display: grid; gap: 12px; }
+
+  /* La marge droite laisse la place au bouton pause de Von. */
+  header { padding: 0 56px 4px 4px; }
+  header p { color: var(--muted); font-size: 13px; font-weight: 600; }
+  header p::first-letter { text-transform: uppercase; }
+  h1 { font-size: 34px; font-weight: 700; line-height: 1.15; }
+  h2 { font-size: 22px; font-weight: 700; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .card { background: var(--surface); border-radius: 22px; padding: 16px; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .08); }
+
+  /* Alerte, en forme d'îlot */
+  #island { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 18px 10px 10px; border-radius: 30px; background: #000; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); text-align: left; animation: drop .5s var(--spring); }
+  #island .txt { flex: 1; min-width: 0; }
+  #island b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #island .amount { color: var(--warn); font-weight: 700; }
+  @keyframes drop { from { transform: scale(.7, .5); opacity: 0; } }
+
+  .logo { width: 44px; height: 44px; border-radius: 11px; flex: none; display: grid; place-items: center; font-size: 20px; font-weight: 700; color: #fff; background: linear-gradient(rgba(255, 255, 255, .16), rgba(0, 0, 0, .12)) var(--c); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .2); }
+  .logo.round { width: 38px; height: 38px; border-radius: 50%; font-size: 17px; }
+
+  /* Anneau du total */
+  .hero { display: grid; justify-items: center; gap: 16px; padding: 22px 16px 16px; }
+  .ring { position: relative; width: min(100%, 236px); aspect-ratio: 1; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+  .ring circle { fill: none; stroke-width: 9; }
+  .ring .seg { animation: draw .9s var(--spring) backwards; }
+  @keyframes draw { from { stroke-dasharray: 0 100; } }
+  .ring .in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  #total { font-size: 38px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  #total.long { font-size: 28px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; text-align: center; }
+  .stats div + div { border-left: .5px solid var(--sep); }
+  .stats div { min-width: 0; padding: 0 6px; }
+  .stats span { display: block; }
+  #top { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stats b { display: block; font-size: 17px; }
+
+  /* Widgets */
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .widget { min-height: 158px; display: flex; flex-direction: column; min-width: 0; text-align: left; }
+  .widget .k { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .widget .v { font-size: 28px; font-weight: 700; letter-spacing: -.01em; margin-top: 2px; }
+  .widget .end { margin-top: auto; }
+  .widget .who { display: flex; align-items: center; gap: 10px; }
+  .widget .who span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 15px; }
+  .soon { color: var(--warn); }
+  .days { display: flex; align-items: end; gap: 2px; height: 40px; margin-bottom: 6px; }
+  .days i { flex: 1; min-width: 0; height: 4px; border-radius: 2px; background: #3a3a43; }
+  .days i.on { background: var(--accent); }
+
+  /* Calendrier */
+  .cal-head { display: flex; align-items: center; margin-bottom: 6px; }
+  .cal-head h2 { flex: 1; font-size: 17px; }
+  .cal-head h2::first-letter { text-transform: uppercase; }
+  .cal-head button { width: 44px; height: 44px; color: var(--accent-text); font-size: 26px; line-height: 1; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .grid .wd { font-size: 11px; font-weight: 600; color: var(--muted); padding-bottom: 4px; }
+  .day { height: 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 16px; color: var(--muted); }
+  .day span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+  .day.has { color: var(--text); font-weight: 600; }
+  .day.has span { background: var(--surface-2); }
+  .day.today span { background: var(--accent); color: #fff; font-weight: 700; }
+  .dots { display: flex; gap: 3px; height: 6px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+
+  /* Liste */
+  .title { padding: 12px 4px 0; }
+  .list { padding: 0; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 16px; text-align: left; }
+  .row + .row { border-top: .5px solid var(--sep); }
+  .row .info { flex: 1; min-width: 0; }
+  .row b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .right { text-align: right; }
+  .row .right b { font-weight: 600; }
+  .agenda { display: block; width: 100%; color: var(--accent-text); font-weight: 600; text-align: center; min-height: 50px; padding: 12px; }
+  .note { padding: 0 12px; line-height: 1.4; }
+  .empty { text-align: center; padding: 28px 24px; }
+  .empty h2 { margin-bottom: 6px; }
+
+  .add { position: fixed; z-index: 5; left: 50%; bottom: calc(var(--bottom) + 22px); transform: translateX(-50%); min-height: 50px; padding: 0 26px; border-radius: 25px; background: #7c4df0; color: #fff; font-weight: 600; white-space: nowrap; box-shadow: 0 8px 28px rgba(0, 0, 0, .55), inset 0 .5px 0 rgba(255, 255, 255, .35); }
+
+  .add.round { left: auto; right: max(16px, calc(50% - 224px)); transform: none; width: 56px; height: 56px; border-radius: 50%; padding: 0; font-size: 32px; font-weight: 400; line-height: 1; }
+
+  /* Feuilles qui montent du bas */
+  dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 480px; max-height: 92vh; margin: 0 auto; border: 0; color: var(--text); background: none; overflow: auto; }
+  dialog[open] { animation: up .38s var(--spring); }
+  dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  @keyframes up { from { transform: translateY(100%); } }
+  #sheet { background: #1c1c21; border-radius: 22px 22px 0 0; padding: 8px 16px calc(var(--bottom) + 24px); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 10px; }
+  .bar h2 { font-size: 17px; }
+  .bar button { min-height: 44px; color: var(--accent-text); justify-self: start; }
+  .bar button:last-child { justify-self: end; font-weight: 700; }
+  .group { background: #2a2a31; border-radius: 14px; overflow: hidden; margin-bottom: 16px; }
+  .cell { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; }
+  .cell + .cell { border-top: .5px solid #3d3d46; }
+  .cell input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; text-align: right; }
+  .cell:focus-within { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 14px; }
+  .cell input::placeholder { color: var(--muted); }
+  .seg-ctl { display: flex; background: #1c1c21; border-radius: 9px; padding: 2px; margin-left: auto; }
+  .seg-ctl label { position: relative; }
+  .seg-ctl input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .seg-ctl span { display: block; padding: 8px 14px; border-radius: 7px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .seg-ctl input:checked + span { background: #4a4a55; color: #fff; }
+  .seg-ctl input:focus-visible + span { outline: 2px solid var(--accent-text); }
+  .danger { color: var(--danger); width: 100%; min-height: 50px; }
+  #ask { padding: 0 10px calc(var(--bottom) + 10px); }
+  #ask .group { background: #2a2a31; margin-bottom: 8px; }
+  #ask p { padding: 14px; text-align: center; font-size: 13px; color: var(--muted); border-bottom: .5px solid #3d3d46; }
+  #ask button { width: 100%; min-height: 56px; font-size: 19px; }
+  #ask .keep { color: var(--accent-text); font-weight: 600; }
+
+  /* Message bref */
+  #hud { position: fixed; z-index: 9; left: 50%; top: calc(var(--top) + 12px); max-width: calc(100% - 128px); padding: 12px 20px; border-radius: 24px; background: rgba(50, 50, 58, .9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font-size: 15px; font-weight: 600; text-align: center; white-space: pre-line; transform: translate(-50%, -160%); opacity: 0; transition: transform .4s var(--spring), opacity .25s; pointer-events: none; }
+  #hud.on { transform: translate(-50%, 0); opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header><p id="date"></p><h1>Abonnements</h1></header>
+  <button id="island" hidden></button>
+
+  <section class="card empty" id="empty">
+    <h2>Commence ici</h2>
+    <p class="muted">Ajoute ton premier abonnement pour voir ton total et tes prochains renouvellements.</p>
+  </section>
+
+  <div id="dash" style="display:contents">
+    <section class="card hero">
+      <div class="ring">
+        <svg viewBox="0 0 100 100" id="ring" aria-hidden="true"></svg>
+        <div class="in"><span class="muted small">Par mois</span><span id="total" class="num"></span><span class="muted small" id="count"></span></div>
+      </div>
+      <div class="stats num">
+        <div><b id="per-day"></b><span class="muted small">par jour</span></div>
+        <div><b id="per-year"></b><span class="muted small">par an</span></div>
+        <div><b id="share"></b><span class="muted small" id="top"></span></div>
+      </div>
+    </section>
+
+    <div class="duo">
+      <button class="card widget" id="next"></button>
+      <section class="card widget" id="month"></section>
+    </div>
+
+    <section class="card">
+      <div class="cal-head"><h2 id="cal-title"></h2>
+        <button data-month="-1" aria-label="Mois précédent">‹</button><button data-month="1" aria-label="Mois suivant">›</button></div>
+      <div class="grid num" id="cal"></div>
+    </section>
+
+    <h2 class="title">Tous les abonnements</h2>
+    <section class="card list num" id="list"></section>
+
+    <button class="card agenda" id="ics">Ajouter les rappels à mon agenda</button>
+    <p class="note muted small">Un rappel à 9 h, 3 jours avant chaque renouvellement des 12 prochains mois. Sur iPhone, choisis « Enregistrer dans Fichiers », puis ouvre le fichier et touche « Tout ajouter ».</p>
+  </div>
+</main>
+<button class="add" id="add" aria-label="Ajouter un abonnement"></button>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <form id="form" autocomplete="off">
+    <div class="bar"><button type="button" id="cancel">Annuler</button><h2 id="sheet-title"></h2><button id="save">OK</button></div>
+    <div class="group">
+      <label class="cell">Nom <input name="name" required maxlength="60" pattern=".*\S.*" placeholder="Netflix"></label>
+      <label class="cell">Prix <input name="price" required inputmode="decimal" maxlength="9" placeholder="0,00 €"></label>
+    </div>
+    <div class="group">
+      <div class="cell" role="radiogroup" aria-label="Fréquence">Fréquence
+        <div class="seg-ctl">
+          <label><input type="radio" name="months" value="1" checked><span>Mensuel</span></label>
+          <label><input type="radio" name="months" value="12"><span>Annuel</span></label>
+        </div>
+      </div>
+      <label class="cell">Renouvellement <input name="date" type="date" required></label>
+    </div>
+    <div class="group" id="delete-group"><button type="button" class="danger" id="delete">Supprimer l'abonnement</button></div>
+  </form>
+</dialog>
+
+<dialog id="ask" aria-labelledby="ask-text">
+  <form method="dialog">
+    <div class="group"><p id="ask-text"></p><button class="danger" value="yes">Supprimer</button></div>
+    <div class="group"><button class="keep" value="no">Annuler</button></div>
+  </form>
+</dialog>
+<div id="hud" role="status"></div>
+
+<script>
+"use strict";
+const REMIND_DAYS = 3, SOON_DAYS = 7;
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+const euro = (n) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const pad = (n) => String(n).padStart(2, "0");
+const stamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const midnight = () => addDays(new Date(), 0);
+const daysTo = (d, from) => Math.round((d - from) / 864e5);
+const dayMonth = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ");
+const inDays = (n) => n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${n} jours`;
+const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+// ---------------------------------------------------------------- calculs
+// Chaque renouvellement part de la date saisie : le 31 redevient 31 après février.
+function* occurrences(sub, from) {
+  const [y, m, day] = sub.date.split("-").map(Number);
+  for (let n = 0; ; n++) {
+    const month = m - 1 + n * sub.months;
+    const d = new Date(y, month, Math.min(day, new Date(y, month + 1, 0).getDate()));
+    if (d >= from) yield d;
+  }
+}
+const nextDate = (sub, from) => occurrences(sub, from).next().value;
+function between(sub, from, to) {
+  const dates = [];
+  for (const d of occurrences(sub, from)) {
+    if (d > to) return dates;
+    dates.push(d);
+  }
+}
+const monthly = (s) => s.price / s.months;
+const sum = (list, fn) => list.reduce((t, x) => t + fn(x), 0);
+const due = (subs, from, to) => subs.flatMap((s) => between(s, from, to).map((date) => ({ s, date }))).sort((a, b) => a.date - b.date);
+function parsePrice(text) {
+  const t = text.replace(/[\s€]/g, "").replace(",", ".");
+  return /^\d+(\.\d{1,2})?$/.test(t) && Number(t) > 0 ? Number(t) : null;
+}
+
+function toIcs(subs, now) {
+  const clean = (s) => s.replace(/[\\;,]/g, "\\$&");
+  const today = addDays(now, 0);
+  const events = subs.flatMap((s) => {
+    const dates = between(s, today, new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()));
+    return (dates.length ? dates : [nextDate(s, today)]).flatMap((d) => {
+      const at = addDays(d, -REMIND_DAYS);
+      at.setHours(9);
+      if (at <= now) return [];
+      // UID stable : réimporter met à jour au lieu de créer un doublon.
+      return ["BEGIN:VEVENT", `UID:${s.id}-${stamp(d)}@abonnements`,
+        `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, "")}`,
+        `DTSTART:${stamp(at)}T090000`, `DTEND:${stamp(at)}T091500`,
+        `SUMMARY:${clean(s.name)} : renouvellement dans ${REMIND_DAYS} jours`,
+        `DESCRIPTION:${clean(euro(s.price))} le ${d.toLocaleDateString("fr-FR")}`,
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Renouvellement", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"];
+    });
+  });
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Abonnements//FR", ...events, "END:VCALENDAR", ""].join("\r\n");
+}
+
+// ---------------------------------------------------------------- données
+const KEY = "abonnements";
+let subs = [];
+try { subs = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* stockage illisible : liste vide */ }
+let editing = null, monthShift = 0;
+
+function save(list) {
+  try { localStorage.setItem(KEY, JSON.stringify(list)); }
+  catch { hud("Enregistrement impossible"); return false; }
+  subs = list;
+  render();
+  return true;
+}
+
+const BRANDS = [[/netflix/i, "#d10812"], [/spotify/i, "#15883e"], [/disney/i, "#1a3fae"], [/amazon|prime/i, "#0b7fb0"],
+  [/youtube/i, "#d9150b"], [/canal/i, "#44444d"], [/apple|icloud/i, "#6b6b75"], [/deezer/i, "#9333ea"], [/chatgpt|openai/i, "#0e8a6b"],
+  [/claude/i, "#c96442"], [/playstation|ps ?plus/i, "#0062c4"], [/xbox|game ?pass/i, "#107c10"], [/adobe/i, "#c81414"], [/orange/i, "#e06600"], [/sfr/i, "#c8102e"]];
+const PALETTE = ["#8b5cf6", "#0a84ff", "#1a9488", "#d9660a", "#2f9150", "#c7467a", "#a87b0a", "#5e5ce6"];
+const color = (s) => BRANDS.find(([re]) => re.test(s.name))?.[1] ?? s.color;
+const freeColor = () => PALETTE.map((c) => [c, subs.filter((s) => s.color === c).length]).sort((a, b) => a[1] - b[1])[0][0];
+const logo = (s, cls = "") => `<span class="logo ${cls}" style="--c:${color(s)}" aria-hidden="true">${esc([...s.name][0].toUpperCase())}</span>`;
+
+// ---------------------------------------------------------------- affichage
+function render() {
+  const today = midnight();
+  $("date").textContent = today.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  $("empty").hidden = subs.length > 0;
+  $("dash").style.display = subs.length ? "contents" : "none";
+  $("island").hidden = true;
+  $("add").classList.toggle("round", subs.length > 0);
+  $("add").textContent = subs.length ? "+" : "Ajouter un abonnement";
+  if (!subs.length) return;
+
+  const rows = subs.map((s) => ({ s, date: nextDate(s, today) })).sort((a, b) => a.date - b.date);
+  const total = sum(subs, monthly);
+
+  const soon = due(subs, today, addDays(today, SOON_DAYS));
+  if (soon.length) {
+    $("island").hidden = false;
+    delete $("island").dataset.id;
+    delete $("island").dataset.hud;
+    if (soon.length > 1) $("island").dataset.hud = soon.map((x) => `${x.s.name}, ${inDays(daysTo(x.date, today))}`).join("\n");
+    else $("island").dataset.id = soon[0].s.id;
+    $("island").innerHTML = `${logo(soon[0].s, "round")}<span class="txt"><b>${soon.length > 1 ? `${soon.length} renouvellements` : esc(soon[0].s.name)}</b>
+      <span class="muted small">${soon.length > 1 ? `d'ici ${SOON_DAYS} jours` : `se renouvelle ${inDays(daysTo(soon[0].date, today))}`}</span></span>
+      <span class="amount num">${euro(sum(soon, (x) => x.s.price))}</span>`;
+  }
+
+  // Anneau : une part par abonnement, de la plus grosse à la plus petite
+  const parts = [...subs].sort((a, b) => monthly(b) - monthly(a));
+  let at = 0;
+  $("ring").innerHTML = `<circle cx="50" cy="50" r="44" stroke="#232329"/>` + parts.map((s) => {
+    const len = monthly(s) / total * 100;
+    const gap = subs.length > 1 ? Math.min(.8, len / 2) : 0;
+    const c = `<circle class="seg" cx="50" cy="50" r="44" pathLength="100" stroke="${color(s)}" stroke-dasharray="${len - gap} 100" stroke-dashoffset="${-at}"/>`;
+    at += len;
+    return c;
+  }).join("");
+  $("total").textContent = euro(total);
+  $("total").classList.toggle("long", euro(total).length > 9);
+  $("count").textContent = plural(subs.length, "abonnement");
+  $("per-day").textContent = euro(total * 12 / 365);
+  $("per-year").textContent = euro(total * 12);
+  $("share").textContent = `${Math.round(monthly(parts[0]) / total * 100)} %`;
+
+  $("top").textContent = parts[0].name;
+
+  const { s: n, date } = rows[0], left = daysTo(date, today);
+  $("next").dataset.id = n.id;
+  $("next").innerHTML = `<span class="k">Prochain</span><span class="v ${left <= SOON_DAYS ? "soon" : ""}">${left === 0 ? "Aujourd'hui" : left === 1 ? "Demain" : `${left} jours`}</span>
+    <span class="muted small">${dayMonth(date)}</span><span class="who end">${logo(n, "round")}<span>${esc(n.name)}</span></span>`;
+
+  const coming = due(subs, today, addDays(today, 29));
+  const perDay = Array.from({ length: 30 }, (_, i) => sum(coming.filter((x) => daysTo(x.date, today) === i), (x) => x.s.price));
+  const max = Math.max(...perDay);
+  $("month").innerHTML = `<span class="k">30 prochains jours</span><span class="v num">${euro(sum(coming, (x) => x.s.price))}</span>
+    <span class="muted small">${coming.length ? plural(coming.length, "paiement") : "aucun paiement"}</span>
+    <div class="end" aria-hidden="true"><div class="days">${perDay.map((p) => p ? `<i class="on" style="height:${8 + 32 * p / max}px"></i>` : "<i></i>").join("")}</div></div>`;
+
+  renderCalendar(today);
+
+  $("list").innerHTML = rows.map(({ s, date }) => {
+    const d = daysTo(date, today);
+    return `<button class="row" data-id="${s.id}">${logo(s)}<span class="info"><b>${esc(s.name)}</b>
+      <span class="small ${d <= SOON_DAYS ? "soon" : "muted"}">${dayMonth(date)}, ${inDays(d)}</span></span>
+      <span class="right"><b>${euro(s.price)}</b><span class="small muted">${s.months === 12 ? "par an" : "par mois"}</span></span></button>`;
+  }).join("");
+}
+
+function renderCalendar(today) {
+  const first = new Date(today.getFullYear(), today.getMonth() + monthShift, 1);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  const pays = due(subs, first, last);
+  $("cal-title").textContent = first.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const cells = ["L", "M", "M", "J", "V", "S", "D"].map((d) => `<div class="wd" aria-hidden="true">${d}</div>`);
+  for (let i = (first.getDay() + 6) % 7; i > 0; i--) cells.push("<div></div>");
+  for (let i = 1; i <= last.getDate(); i++) {
+    const list = pays.filter((p) => p.date.getDate() === i);
+    const now = monthShift === 0 && i === today.getDate() ? "today" : "";
+    if (!list.length) { cells.push(`<div class="day ${now}"><span>${i}</span></div>`); continue; }
+    const text = `${dayMonth(list[0].date)} : ${list.map((p) => `${p.s.name} ${euro(p.s.price)}`).join(", ")}`;
+    cells.push(`<button class="day has ${now}" data-hud="${esc(text)}" aria-label="${esc(text)}"><span>${i}</span>
+      <div class="dots">${list.slice(0, 3).map((p) => `<i style="--c:${color(p.s)}"></i>`).join("")}</div></button>`);
+  }
+  $("cal").innerHTML = cells.join("");
+}
+
+let hudTimer;
+function hud(text) {
+  $("hud").textContent = text;
+  $("hud").classList.add("on");
+  clearTimeout(hudTimer);
+  hudTimer = setTimeout(() => $("hud").classList.remove("on"), 2600);
+}
+
+// ---------------------------------------------------------------- actions
+function openSheet(id) {
+  const s = subs.find((x) => x.id === id);
+  editing = s ?? null;
+  form.reset();
+  form.elements.price.setCustomValidity("");
+  if (s) {
+    form.elements.name.value = s.name;
+    form.elements.price.value = s.price.toFixed(2).replace(".", ",");
+    form.elements.months.value = s.months;
+    form.elements.date.value = s.date;
+  }
+  $("sheet-title").textContent = s ? "Modifier" : "Nouvel abonnement";
+  $("delete-group").hidden = !s;
+  $("sheet").showModal();
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-id],[data-hud],[data-month]");
+  if (!t) return;
+  if (t.dataset.id) openSheet(t.dataset.id);
+  else if (t.dataset.hud) hud(t.dataset.hud);
+  else { monthShift += Number(t.dataset.month); renderCalendar(midnight()); }
+});
+$("add").onclick = () => openSheet();
+$("cancel").onclick = () => $("sheet").close();
+$("sheet").onclick = (e) => { if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) $("sheet").close(); };
+form.elements.price.oninput = (e) => e.target.setCustomValidity(parsePrice(e.target.value) ? "" : "Écris un prix, par exemple 13,49");
+form.onsubmit = (e) => {
+  e.preventDefault();
+  const f = form.elements;
+  const sub = { id: editing?.id ?? String(Date.now()), name: f.name.value.trim(), price: parsePrice(f.price.value),
+    months: Number(f.months.value), date: f.date.value, color: editing?.color ?? freeColor() };
+  if (!save(editing ? subs.map((s) => s === editing ? sub : s) : [...subs, sub])) return;
+  $("sheet").close();
+  hud(editing ? "Modifications enregistrées" : `${sub.name} ajouté`);
+};
+$("delete").onclick = () => {
+  $("ask-text").textContent = `Supprimer ${editing.name} ? Pense aussi à effacer ses rappels de ton agenda.`;
+  $("ask").returnValue = "";
+  $("ask").showModal();
+};
+$("ask").onclose = () => {
+  if ($("ask").returnValue !== "yes" || !save(subs.filter((s) => s !== editing))) return;
+  $("sheet").close();
+  hud(`${editing.name} supprimé`);
+};
+$("ics").onclick = async () => {
+  const file = new File([toIcs(subs, new Date())], "rappels-abonnements.ics", { type: "text/calendar" });
+  // Une appli installée sur iPhone ne sait pas télécharger : on passe par la feuille de partage.
+  if (navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); }
+    catch (err) { if (err.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  hud("Rappels téléchargés");
+};
+// L'iPhone garde l'appli en veille : au retour, les jours restants ont pu changer.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+render();
+
+// Auto-test : ouvrir la page avec #test, puis regarder la console.
+function selfTest() {
+  const same = (got, want) => { if (String(got) !== String(want)) throw new Error(`attendu ${want}, obtenu ${got}`); };
+  const m = { id: "m", name: "A, B", price: 10, months: 1, date: "2027-01-31" };
+  const y = { id: "y", name: "An", price: 120, months: 12, date: "2024-02-29" };
+  same(sum([m, y], monthly), 20);
+  same(between(m, new Date(2027, 1, 1), new Date(2027, 2, 31)).map(stamp), "20270228,20270331");
+  same(stamp(nextDate(y, new Date(2026, 11, 30))), "20270228");
+  same(["13,49", "13.49 €", "1 200", "0", "abc", "1,234", ""].map(parsePrice), "13.49,13.49,1200,,,,");
+  const ics = toIcs([m], new Date(2027, 0, 29, 12));
+  same(ics.includes("DTSTART:20270128"), false);
+  same(ics.includes("DTSTART:20270225T090000"), true);
+  same(ics.includes("SUMMARY:A\\, B"), true);
+  return "Auto-test OK";
+}
+if (location.hash === "#test") console.log(selfTest());
+</script>
+</body>
+</html>
